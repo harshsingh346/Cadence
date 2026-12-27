@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getActiveDocumentTheme } from '../utils/themes';
 import { CadenceLogo } from './CadenceLogo';
 
 interface PreloaderProps {
@@ -9,10 +10,7 @@ interface PreloaderProps {
 export function Preloader({ durationMs = 4000, onComplete }: PreloaderProps) {
   const [fadingOut, setFadingOut] = useState(false);
   const [mounted, setMounted] = useState(true);
-  const isNoir =
-    typeof window !== 'undefined' &&
-    (document.documentElement.dataset.theme === 'noir-green' ||
-      window.localStorage.getItem('cadence_theme_v1') === 'noir-green');
+  const themeDef = getActiveDocumentTheme();
 
   useEffect(() => {
     const fadeLeadMs = 800;
@@ -46,35 +44,25 @@ export function Preloader({ durationMs = 4000, onComplete }: PreloaderProps) {
       {/* Ambient glowing backdrop */}
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{
-          background: isNoir
-            ? 'radial-gradient(ellipse 42% 38% at 74% 28%, rgba(22,163,74,0.34) 0%, transparent 62%), radial-gradient(ellipse 38% 34% at 26% 74%, rgba(16,185,129,0.22) 0%, transparent 66%), #000000'
-            : 'radial-gradient(ellipse 62% 56% at 24% 20%, rgba(255,69,94,0.32) 0%, transparent 66%), radial-gradient(ellipse 58% 58% at 78% 74%, rgba(124,58,237,0.36) 0%, transparent 68%), radial-gradient(ellipse 46% 42% at 64% 26%, rgba(56,189,248,0.2) 0%, transparent 68%), #070512',
-        }}
+        style={{ background: themeDef.preloaderBg }}
         aria-hidden="true"
       />
 
       {/* Expanding harmonic ripple rings */}
       <div className="relative flex items-center justify-center preloader-zoom-stage">
         <span
-          className={`absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full border preloader-ring-1 ${
-            isNoir ? 'border-[#4ADE80]/20' : 'border-white/[0.14]'
-          }`}
+          className="absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full border preloader-ring-1"
+          style={{ borderColor: themeDef.preloaderRing1 }}
           aria-hidden="true"
         />
         <span
-          className={`absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border preloader-ring-2 ${
-            isNoir ? 'border-[#22C55E]/25' : 'border-[#D946EF]/[0.18]'
-          }`}
+          className="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border preloader-ring-2"
+          style={{ borderColor: themeDef.preloaderRing2 }}
           aria-hidden="true"
         />
         <div
           className="absolute w-40 h-40 sm:w-48 sm:h-48 rounded-full blur-[54px] opacity-70 pointer-events-none"
-          style={{
-            background: isNoir
-              ? 'linear-gradient(135deg, #059669 0%, #22C55E 55%, #4ADE80 100%)'
-              : 'linear-gradient(135deg, #FF455E 0%, #D946EF 50%, #38BDF8 100%)',
-          }}
+          style={{ background: themeDef.preloaderGlow }}
           aria-hidden="true"
         />
 

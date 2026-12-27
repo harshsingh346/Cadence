@@ -3,6 +3,7 @@ import { Power, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { EQ_FREQUENCY_LABELS, type EqPreset, type EqState } from '../types/music';
 import type { AudioEngine } from '../utils/audioEngine';
 import { BUILTIN_EQ_PRESETS, buildEqCurvePath } from '../utils/musicLogic';
+import { getActiveDocumentTheme } from '../utils/themes';
 
 interface EqualizerViewProps {
   eqState: EqState;
@@ -77,15 +78,10 @@ export function EqualizerView({
         const barH = Math.max(4, val * (h - 10));
         const x = i * (barW + gap);
         const y = h - barH;
-        const isNoir = document.documentElement.dataset.theme === 'noir-green';
+        const themeDef = getActiveDocumentTheme();
         const grad = ctx.createLinearGradient(0, y, 0, h);
-        if (isNoir) {
-          grad.addColorStop(0, eqState.enabled ? 'rgba(34,197,94,0.72)' : 'rgba(134,239,172,0.28)');
-          grad.addColorStop(1, eqState.enabled ? 'rgba(5,150,105,0.16)' : 'rgba(16,185,129,0.06)');
-        } else {
-          grad.addColorStop(0, eqState.enabled ? 'rgba(255,69,94,0.68)' : 'rgba(148,143,178,0.35)');
-          grad.addColorStop(1, eqState.enabled ? 'rgba(124,58,237,0.18)' : 'rgba(148,143,178,0.08)');
-        }
+        grad.addColorStop(0, eqState.enabled ? themeDef.eqBarOnTop : themeDef.eqBarOffTop);
+        grad.addColorStop(1, eqState.enabled ? themeDef.eqBarOnBottom : themeDef.eqBarOffBottom);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.roundRect(x, y, barW, barH, 3);

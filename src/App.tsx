@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { ChevronLeft, ChevronRight, Contrast, Menu, Moon, Type, Upload } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, Moon, Type, Upload } from 'lucide-react';
 import { EqualizerView } from './components/EqualizerView';
 import { FontSettingsModal } from './components/FontSettingsModal';
 import { HomeView } from './components/HomeView';
@@ -10,10 +10,10 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PlayerBar } from './components/PlayerBar';
 import { PlaylistsView } from './components/PlaylistsView';
 import { Preloader } from './components/Preloader';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { RightRail } from './components/RightRail';
 import { Sidebar } from './components/Sidebar';
 import { SleepTimerView } from './components/SleepTimerView';
+import { ThemePicker } from './components/ThemePicker';
 import { COVER_PATTERNS, LOCAL_COVER_PALETTES, SEED_PLAYED, SEED_PLAYLISTS, SEED_TRACKS } from './data/seedTracks';
 import { useMediaSession } from './hooks/useMediaSession';
 import type {
@@ -78,9 +78,12 @@ import {
   type FontPreference,
 } from './utils/fontManager';
 import { attachSmoothWheelScroll } from './utils/smoothScroll';
-
-type AppTheme = 'aurora' | 'noir-green';
-const THEME_STORAGE_KEY = 'cadence_theme_v1';
+import {
+  THEME_STORAGE_KEY,
+  getSavedTheme,
+  getThemeDefinition,
+  type AppTheme,
+} from './utils/themes';
 
 const VIEW_META: Record<ViewMode, { kicker: string; title: string }> = {
   home: { kicker: 'Your music', title: 'Discover' },
@@ -160,13 +163,7 @@ export default function App() {
   const [customFonts, setCustomFonts] = useState<CustomFontEntry[]>([]);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [theme, setTheme] = useState<AppTheme>(() => {
-    try {
-      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'noir-green' ? 'noir-green' : 'aurora';
-    } catch {
-      return 'aurora';
-    }
-  });
+  const [theme, setTheme] = useState<AppTheme>(() => getSavedTheme());
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioEngineRef = useRef<AudioEngine | null>(null);
@@ -254,13 +251,14 @@ export default function App() {
     return () => window.removeEventListener('pointermove', onPointerMove);
   }, []);
 
-  // Apply and persist app theme (Aurora vs Noir Green)
+  // Apply and persist app theme (Aurora and 70/30 noir themes)
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'noir-green') {
-      root.dataset.theme = 'noir-green';
-    } else {
+    root.classList.add('theme-switching');
+    if (theme === 'aurora') {
       delete root.dataset.theme;
+    } else {
+      root.dataset.theme = theme;
     }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -269,8 +267,17 @@ export default function App() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'noir-green' ? '#020503' : '#110E24');
+      metaTheme.setAttribute('content', getThemeDefinition(theme).metaThemeColor);
     }
+    const rafId = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      root.classList.remove('theme-switching');
+    };
   }, [theme]);
 
   // Attach butter-smooth exponential inertia wheel scrolling to main viewport
@@ -1038,6 +1045,7 @@ export default function App() {
   };
 
   const meta = VIEW_META[activeView];
+  const themeDef = getThemeDefinition(theme);
 
   return (
     <div
@@ -1055,41 +1063,32 @@ export default function App() {
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
         <div
           className={`ambient-orb-a absolute -top-24 -left-16 rounded-full ${
-            theme === 'noir-green'
+            themeDef.isNoir
               ? 'w-[340px] h-[340px] opacity-38 blur-[105px]'
               : 'w-[440px] h-[440px] opacity-40 blur-[110px]'
           }`}
           style={{
-            background:
-              theme === 'noir-green'
-                ? 'radial-gradient(circle, #16A34A 0%, transparent 66%)'
-                : 'radial-gradient(circle, #FF455E 0%, transparent 72%)',
+            background: themeDef.orbA,
           }}
         />
         <div
           className={`ambient-orb-b absolute top-[20%] right-[10%] rounded-full ${
-            theme === 'noir-green'
+            themeDef.isNoir
               ? 'w-[430px] h-[430px] opacity-48 blur-[120px]'
               : 'w-[520px] h-[520px] opacity-45 blur-[130px]'
           }`}
           style={{
-            background:
-              theme === 'noir-green'
-                ? 'radial-gradient(circle, #22C55E 0%, transparent 64%)'
-                : 'radial-gradient(circle, #7C3AED 0%, transparent 70%)',
+            background: themeDef.orbB,
           }}
         />
         <div
           className={`ambient-orb-a absolute -bottom-28 left-[32%] rounded-full ${
-            theme === 'noir-green'
+            themeDef.isNoir
               ? 'w-[370px] h-[370px] opacity-34 blur-[110px]'
               : 'w-[460px] h-[460px] opacity-30 blur-[120px]'
           }`}
           style={{
-            background:
-              theme === 'noir-green'
-                ? 'radial-gradient(circle, #10B981 0%, transparent 65%)'
-                : 'radial-gradient(circle, #38BDF8 0%, transparent 70%)',
+            background: themeDef.orbC,
           }}
         />
       </div>
@@ -1216,40 +1215,13 @@ export default function App() {
                 </span>
               </button>
             )}
-            <button
-              type="button"
-              data-testid="theme-toggle-button"
-              aria-pressed={theme === 'noir-green'}
-              aria-label={
-                theme === 'noir-green'
-                  ? 'Switch to Aurora glass theme'
-                  : 'Switch to Black & Green dark theme'
-              }
-              title={
-                theme === 'noir-green'
-                  ? 'Switch to Aurora theme'
-                  : 'Switch to Black & Green theme'
-              }
-              onClick={() => {
-                const next: AppTheme = theme === 'noir-green' ? 'aurora' : 'noir-green';
+            <ThemePicker
+              theme={theme}
+              onSelectTheme={(next) => {
                 setTheme(next);
-                showToast(
-                  next === 'noir-green'
-                    ? 'Switched to Black & Green theme.'
-                    : 'Switched to Aurora theme.'
-                );
+                showToast(`Switched to ${getThemeDefinition(next).label} theme.`);
               }}
-              className="glass-chip glass-shine inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl text-white text-xs font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FF455E]"
-            >
-              {theme === 'noir-green' ? (
-                <span className="w-3 h-3 rounded-full bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.85)] shrink-0" />
-              ) : (
-                <Contrast className="w-3.5 h-3.5 shrink-0 text-[#4ADE80]" />
-              )}
-              <span className="hidden md:inline">
-                {theme === 'noir-green' ? 'Black & Green' : 'Theme'}
-              </span>
-            </button>
+            />
             <button
               type="button"
               onClick={() => setFontModalOpen(true)}
@@ -1259,10 +1231,6 @@ export default function App() {
               <Type className="w-3.5 h-3.5 shrink-0 text-[#C4B5FD]" />
               <span className="hidden sm:inline">Fonts</span>
             </button>
-            <PWAInstallButton
-              variant="header"
-              onInstalled={() => showToast('Cadence installed.')}
-            />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}

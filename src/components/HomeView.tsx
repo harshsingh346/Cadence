@@ -3,6 +3,7 @@ import { Heart, ListPlus, Mic2, Pause, Play } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../utils/musicLogic';
 import type { AudioEngine } from '../utils/audioEngine';
+import { getActiveDocumentTheme } from '../utils/themes';
 import { Artwork } from './Artwork';
 import { LiveMusicWave } from './LiveMusicWave';
 
@@ -75,15 +76,10 @@ export function HomeView({
         const barH = Math.max(6, energy * (h * 0.72));
         const x = i * (barW + gap);
         const y = h - barH;
-        const isNoir = document.documentElement.dataset.theme === 'noir-green';
+        const themeDef = getActiveDocumentTheme();
         const grad = ctx.createLinearGradient(0, y, 0, h);
-        if (isNoir) {
-          grad.addColorStop(0, 'rgba(134, 239, 172, 0.58)');
-          grad.addColorStop(1, 'rgba(16, 185, 129, 0.16)');
-        } else {
-          grad.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
-          grad.addColorStop(1, 'rgba(255, 69, 94, 0.2)');
-        }
+        grad.addColorStop(0, themeDef.heroBarTop);
+        grad.addColorStop(1, themeDef.heroBarBottom);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.roundRect(x, y, barW, barH, 3);

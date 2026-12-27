@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { AudioEngine } from '../utils/audioEngine';
+import { getActiveDocumentTheme } from '../utils/themes';
 
 interface LiveMusicWaveProps {
   isPlaying: boolean;
@@ -66,21 +67,13 @@ export function LiveMusicWave({
         },
       ];
 
-      const isNoir = document.documentElement.dataset.theme === 'noir-green';
+      const themeDef = getActiveDocumentTheme();
       const grad = ctx.createLinearGradient(0, 0, w, 0);
-      if (isNoir) {
-        grad.addColorStop(0, 'rgba(16, 185, 129, 0.18)');
-        grad.addColorStop(0.24, 'rgba(34, 197, 94, 0.92)');
-        grad.addColorStop(0.52, 'rgba(74, 222, 128, 0.95)');
-        grad.addColorStop(0.8, 'rgba(16, 185, 129, 0.9)');
-        grad.addColorStop(1, 'rgba(5, 150, 105, 0.12)');
-      } else {
-        grad.addColorStop(0, 'rgba(255, 95, 117, 0.15)');
-        grad.addColorStop(0.22, 'rgba(255, 95, 117, 0.92)');
-        grad.addColorStop(0.52, 'rgba(217, 70, 239, 0.95)');
-        grad.addColorStop(0.8, 'rgba(56, 189, 248, 0.92)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.12)');
-      }
+      grad.addColorStop(0, themeDef.waveRibbonStops[0]);
+      grad.addColorStop(0.24, themeDef.waveRibbonStops[1]);
+      grad.addColorStop(0.52, themeDef.waveRibbonStops[2]);
+      grad.addColorStop(0.8, themeDef.waveRibbonStops[3]);
+      grad.addColorStop(1, themeDef.waveRibbonStops[4]);
 
       for (const layer of layers) {
         ctx.save();
@@ -110,7 +103,7 @@ export function LiveMusicWave({
         ctx.lineWidth = layer.width;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.shadowColor = isNoir ? '#22C55E' : '#D946EF';
+        ctx.shadowColor = themeDef.waveShadow;
         ctx.shadowBlur = layer.glow * ampScale;
         ctx.stroke();
         ctx.restore();
@@ -121,17 +114,11 @@ export function LiveMusicWave({
       const count = 28;
       const gap = 3;
       const barW = Math.max(2, (w - gap * (count - 1)) / count);
-      const isNoir = document.documentElement.dataset.theme === 'noir-green';
+      const themeDef = getActiveDocumentTheme();
       const grad = ctx.createLinearGradient(0, 0, w, 0);
-      if (isNoir) {
-        grad.addColorStop(0, '#10B981');
-        grad.addColorStop(0.5, '#22C55E');
-        grad.addColorStop(1, '#4ADE80');
-      } else {
-        grad.addColorStop(0, '#FF5F75');
-        grad.addColorStop(0.5, '#D946EF');
-        grad.addColorStop(1, '#38BDF8');
-      }
+      grad.addColorStop(0, themeDef.waveBarsStops[0]);
+      grad.addColorStop(0.5, themeDef.waveBarsStops[1]);
+      grad.addColorStop(1, themeDef.waveBarsStops[2]);
 
       ctx.save();
       ctx.fillStyle = grad;
